@@ -1,0 +1,1133 @@
+// ==UserScript==
+// @name         DUNG EVO WARS - MOVABLE MENU
+// @namespace    DungEvoWars
+// @version      2.0
+// @description  EvoWars movable control menu
+// @author       Nguyen Dinh Phon
+// @match        https://evowars.io/*
+// @grant        none
+// ==/UserScript==
+
+(function () {
+    'use strict';
+
+    // =====================================================
+    // GIAO DIỆN / TRẠNG THÁI
+    // =====================================================
+
+    let optLines = false;
+    let optBoxes = true;
+    let optText = true;
+    let optAttack = true;
+    let optRadius = true;
+    let optForceAllEnemies = false;
+
+    let optBalaze = false;
+    let optLowLevel = false;
+    let optDodge = false;
+    let optHunt = false;
+    let optAutoSlash = true;
+    let optCD = true;
+
+    let cdValue = 0;
+
+    // =====================================================
+    // TẠO MENU
+    // =====================================================
+
+    function createMenu() {
+
+        if (document.getElementById('dung-evo-menu')) return;
+
+        const style = document.createElement('style');
+
+        style.textContent = `
+
+        #dung-evo-menu {
+            position: fixed;
+            left: 30px;
+            top: 100px;
+
+            width: 270px;
+
+            background:
+                linear-gradient(
+                    145deg,
+                    rgba(15,18,30,.98),
+                    rgba(7,10,18,.98)
+                );
+
+            color: white;
+
+            border:
+                1px solid rgba(0,255,204,.7);
+
+            border-radius: 15px;
+
+            box-shadow:
+                0 12px 45px rgba(0,0,0,.75),
+                0 0 25px rgba(0,255,204,.15);
+
+            z-index: 2147483647;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            overflow: hidden;
+
+            user-select: none;
+        }
+
+        #dung-evo-header {
+
+            height: 48px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            padding: 0 12px;
+
+            cursor: move;
+
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(0,255,204,.16),
+                    rgba(90,70,255,.16)
+                );
+
+            border-bottom:
+                1px solid rgba(255,255,255,.08);
+        }
+
+        #dung-evo-title {
+
+            font-size: 14px;
+
+            font-weight: 900;
+
+            letter-spacing: .7px;
+
+            color: #ffffff;
+        }
+
+        #dung-evo-status {
+
+            font-size: 8px;
+
+            margin-top: 3px;
+
+            color: #00ffcc;
+        }
+
+        .dung-head {
+
+            display: flex;
+
+            gap: 5px;
+        }
+
+        .dung-head button {
+
+            width: 25px;
+            height: 25px;
+
+            border: 0;
+
+            border-radius: 6px;
+
+            color: white;
+
+            background:
+                rgba(255,255,255,.08);
+
+            cursor: pointer;
+
+            font-size: 14px;
+
+            font-weight: bold;
+        }
+
+        .dung-head button:hover {
+
+            background:
+                rgba(0,255,204,.25);
+        }
+
+        #dung-evo-body {
+
+            padding: 9px;
+
+            max-height: 600px;
+
+            overflow-y: auto;
+        }
+
+        .dung-section {
+
+            margin-bottom: 8px;
+        }
+
+        .dung-section-title {
+
+            color: #00ffcc;
+
+            font-size: 9px;
+
+            font-weight: 900;
+
+            letter-spacing: 1px;
+
+            padding:
+                4px 5px 6px;
+        }
+
+        .dung-row {
+
+            height: 38px;
+
+            margin-bottom: 5px;
+
+            padding: 0 9px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            border-radius: 8px;
+
+            background:
+                rgba(255,255,255,.045);
+
+            border:
+                1px solid rgba(255,255,255,.045);
+        }
+
+        .dung-row:hover {
+
+            background:
+                rgba(255,255,255,.075);
+
+            border-color:
+                rgba(0,255,204,.25);
+        }
+
+        .dung-name {
+
+            font-size: 11px;
+
+            font-weight: 700;
+        }
+
+        .dung-desc {
+
+            font-size: 8px;
+
+            color: #718096;
+
+            margin-top: 2px;
+        }
+
+        .dung-switch {
+
+            position: relative;
+
+            width: 38px;
+
+            height: 20px;
+        }
+
+        .dung-switch input {
+
+            display: none;
+        }
+
+        .dung-slider {
+
+            position: absolute;
+
+            inset: 0;
+
+            background:
+                #293241;
+
+            border-radius: 20px;
+
+            cursor: pointer;
+
+            transition: .2s;
+        }
+
+        .dung-slider::before {
+
+            content: "";
+
+            position: absolute;
+
+            width: 16px;
+
+            height: 16px;
+
+            left: 2px;
+
+            top: 2px;
+
+            background:
+                #d5dbe5;
+
+            border-radius: 50%;
+
+            transition: .2s;
+        }
+
+        .dung-switch input:checked
+        + .dung-slider {
+
+            background:
+                #00b894;
+
+            box-shadow:
+                0 0 10px
+                rgba(0,255,204,.35);
+        }
+
+        .dung-switch input:checked
+        + .dung-slider::before {
+
+            transform:
+                translateX(18px);
+
+            background:
+                white;
+        }
+
+        .dung-danger {
+
+            border-color:
+                rgba(255,60,80,.25);
+        }
+
+        .dung-danger .dung-name {
+
+            color:
+                #ff6075;
+        }
+
+        .dung-cd-value {
+
+            min-width: 48px;
+
+            text-align: center;
+
+            padding: 4px 5px;
+
+            margin-right: 7px;
+
+            border-radius: 5px;
+
+            background:
+                rgba(0,0,0,.45);
+
+            color:
+                #00ffcc;
+
+            font-size: 10px;
+
+            font-weight: 900;
+        }
+
+        .dung-footer {
+
+            padding: 7px;
+
+            text-align: center;
+
+            font-size: 8px;
+
+            color:
+                #64748b;
+
+            border-top:
+                1px solid
+                rgba(255,255,255,.06);
+        }
+
+        #dung-reopen {
+
+            display: none;
+
+            position: fixed;
+
+            left: 15px;
+
+            top: 15px;
+
+            width: 42px;
+
+            height: 42px;
+
+            border-radius: 10px;
+
+            border:
+                1px solid #00ffcc;
+
+            background:
+                rgba(8,12,20,.96);
+
+            color:
+                #00ffcc;
+
+            font-size: 18px;
+
+            cursor: pointer;
+
+            z-index: 2147483647;
+        }
+
+        `;
+
+        document.head.appendChild(style);
+
+        const menu = document.createElement('div');
+
+        menu.id = 'dung-evo-menu';
+
+        menu.innerHTML = `
+
+        <div id="dung-evo-header">
+
+            <div>
+
+                <div id="dung-evo-title">
+                    ⚡ DŨNG EVO MENU
+                </div>
+
+                <div id="dung-evo-status">
+                    ● SYSTEM READY
+                </div>
+
+            </div>
+
+            <div class="dung-head">
+
+                <button id="dung-min">−</button>
+
+                <button id="dung-close">×</button>
+
+            </div>
+
+        </div>
+
+
+        <div id="dung-evo-body">
+
+
+            <div class="dung-section">
+
+                <div class="dung-section-title">
+                    ⚔ COMBAT
+                </div>
+
+
+                <div class="dung-row dung-danger">
+
+                    <div>
+
+                        <div class="dung-name">
+                            ☠ Kill All Enemies
+                        </div>
+
+                        <div class="dung-desc">
+                            Global enemy
+                        </div>
+
+                    </div>
+
+                    <label class="dung-switch">
+
+                        <input
+                            type="checkbox"
+                            id="dung-killall">
+
+                        <span class="dung-slider"></span>
+
+                    </label>
+
+                </div>
+
+
+                <div class="dung-row">
+
+                    <div>
+
+                        <div class="dung-name">
+                            🗡 Tự chém
+                        </div>
+
+                        <div class="dung-desc">
+                            Auto attack
+                        </div>
+
+                    </div>
+
+                    <label class="dung-switch">
+
+                        <input
+                            type="checkbox"
+                            id="dung-autoslash"
+                            checked>
+
+                        <span class="dung-slider"></span>
+
+                    </label>
+
+                </div>
+
+
+                <div class="dung-row">
+
+                    <div>
+
+                        <div class="dung-name">
+                            🎯 Tự săn
+                        </div>
+
+                        <div class="dung-desc">
+                            Target mode
+                        </div>
+
+                    </div>
+
+                    <label class="dung-switch">
+
+                        <input
+                            type="checkbox"
+                            id="dung-hunt">
+
+                        <span class="dung-slider"></span>
+
+                    </label>
+
+                </div>
+
+
+                <div class="dung-row">
+
+                    <div>
+
+                        <div class="dung-name">
+                            🛡 Tự né
+                        </div>
+
+                        <div class="dung-desc">
+                            Dodge mode
+                        </div>
+
+                    </div>
+
+                    <label class="dung-switch">
+
+                        <input
+                            type="checkbox"
+                            id="dung-dodge">
+
+                        <span class="dung-slider"></span>
+
+                    </label>
+
+                </div>
+
+            </div>
+
+
+            <div class="dung-section">
+
+                <div class="dung-section-title">
+                    👁 VISUAL
+                </div>
+
+
+                <div class="dung-row">
+
+                    <div>
+
+                        <div class="dung-name">
+                            🏹 Cung Balaze
+                        </div>
+
+                        <div class="dung-desc">
+                            Weapon range
+                        </div>
+
+                    </div>
+
+                    <label class="dung-switch">
+
+                        <input
+                            type="checkbox"
+                            id="dung-balaze">
+
+                        <span class="dung-slider"></span>
+
+                    </label>
+
+                </div>
+
+
+                <div class="dung-row">
+
+                    <div>
+
+                        <div class="dung-name">
+                            〽 Đường mục tiêu
+                        </div>
+
+                        <div class="dung-desc">
+                            Target line
+                        </div>
+
+                    </div>
+
+                    <label class="dung-switch">
+
+                        <input
+                            type="checkbox"
+                            id="dung-targetline">
+
+                        <span class="dung-slider"></span>
+
+                    </label>
+
+                </div>
+
+
+                <div class="dung-row">
+
+                    <div>
+
+                        <div class="dung-name">
+                            ▣ Khung Hitbox
+                        </div>
+
+                        <div class="dung-desc">
+                            Enemy boxes
+                        </div>
+
+                    </div>
+
+                    <label class="dung-switch">
+
+                        <input
+                            type="checkbox"
+                            id="dung-hitbox"
+                            checked>
+
+                        <span class="dung-slider"></span>
+
+                    </label>
+
+                </div>
+
+
+                <div class="dung-row">
+
+                    <div>
+
+                        <div class="dung-name">
+                            🔎 Lọc cấp thấp
+                        </div>
+
+                        <div class="dung-desc">
+                            Low level filter
+                        </div>
+
+                    </div>
+
+                    <label class="dung-switch">
+
+                        <input
+                            type="checkbox"
+                            id="dung-lowlevel">
+
+                        <span class="dung-slider"></span>
+
+                    </label>
+
+                </div>
+
+            </div>
+
+
+            <div class="dung-section">
+
+                <div class="dung-section-title">
+                    ⏱ SYSTEM
+                </div>
+
+
+                <div class="dung-row">
+
+                    <div>
+
+                        <div class="dung-name">
+                            ⏳ CD Countdown
+                        </div>
+
+                        <div class="dung-desc">
+                            Attack cooldown
+                        </div>
+
+                    </div>
+
+                    <div style="
+                        display:flex;
+                        align-items:center;
+                    ">
+
+                        <span
+                            id="dung-cd-value"
+                            class="dung-cd-value">
+                            READY
+                        </span>
+
+                        <label class="dung-switch">
+
+                            <input
+                                type="checkbox"
+                                id="dung-cd"
+                                checked>
+
+                            <span class="dung-slider"></span>
+
+                        </label>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+        </div>
+
+
+        <div class="dung-footer">
+
+            🖱 Giữ thanh tiêu đề để kéo menu
+            • F8 bật/tắt
+
+        </div>
+
+        `;
+
+        document.body.appendChild(menu);
+
+
+        // =================================================
+        // NÚT MỞ LẠI
+        // =================================================
+
+        const reopen = document.createElement('button');
+
+        reopen.id = 'dung-reopen';
+
+        reopen.textContent = '⚡';
+
+        document.body.appendChild(reopen);
+
+
+        // =================================================
+        // KÉO MENU
+        // =================================================
+
+        const header =
+            document.getElementById('dung-evo-header');
+
+        let dragging = false;
+
+        let offsetX = 0;
+        let offsetY = 0;
+
+
+        header.addEventListener(
+            'mousedown',
+            function (e) {
+
+                if (
+                    e.target.tagName === 'BUTTON'
+                ) return;
+
+                dragging = true;
+
+                const rect =
+                    menu.getBoundingClientRect();
+
+                offsetX =
+                    e.clientX - rect.left;
+
+                offsetY =
+                    e.clientY - rect.top;
+
+                header.style.cursor =
+                    'grabbing';
+
+                e.preventDefault();
+
+            }
+        );
+
+
+        document.addEventListener(
+            'mousemove',
+            function (e) {
+
+                if (!dragging) return;
+
+                let x =
+                    e.clientX - offsetX;
+
+                let y =
+                    e.clientY - offsetY;
+
+
+                const maxX =
+                    window.innerWidth -
+                    menu.offsetWidth;
+
+                const maxY =
+                    window.innerHeight -
+                    menu.offsetHeight;
+
+
+                x = Math.max(
+                    0,
+                    Math.min(x, maxX)
+                );
+
+                y = Math.max(
+                    0,
+                    Math.min(y, maxY)
+                );
+
+
+                menu.style.left =
+                    x + 'px';
+
+                menu.style.top =
+                    y + 'px';
+
+                menu.style.right =
+                    'auto';
+
+            }
+        );
+
+
+        document.addEventListener(
+            'mouseup',
+            function () {
+
+                dragging = false;
+
+                header.style.cursor =
+                    'move';
+
+            }
+        );
+
+
+        // =================================================
+        // THU NHỎ
+        // =================================================
+
+        let minimized = false;
+
+        document.getElementById(
+            'dung-min'
+        ).onclick = function () {
+
+            minimized = !minimized;
+
+            document.getElementById(
+                'dung-evo-body'
+            ).style.display =
+                minimized
+                    ? 'none'
+                    : 'block';
+
+            this.textContent =
+                minimized
+                    ? '+'
+                    : '−';
+        };
+
+
+        // =================================================
+        // ĐÓNG
+        // =================================================
+
+        document.getElementById(
+            'dung-close'
+        ).onclick = function () {
+
+            menu.style.display =
+                'none';
+
+            reopen.style.display =
+                'block';
+        };
+
+
+        reopen.onclick = function () {
+
+            menu.style.display =
+                'block';
+
+            reopen.style.display =
+                'none';
+        };
+
+
+        // =================================================
+        // F8
+        // =================================================
+
+        document.addEventListener(
+            'keydown',
+            function (e) {
+
+                if (e.key === 'F8') {
+
+                    e.preventDefault();
+
+                    if (
+                        menu.style.display ===
+                        'none'
+                    ) {
+
+                        menu.style.display =
+                            'block';
+
+                        reopen.style.display =
+                            'none';
+
+                    } else {
+
+                        menu.style.display =
+                            'none';
+
+                        reopen.style.display =
+                            'block';
+                    }
+                }
+
+            }
+        );
+
+
+        // =================================================
+        // KẾT NỐI CÁC NÚT VỚI BIẾN SCRIPT GỐC
+        // =================================================
+
+        const bind =
+            (id, callback) => {
+
+                const element =
+                    document.getElementById(id);
+
+                if (!element) return;
+
+                element.addEventListener(
+                    'change',
+                    function () {
+
+                        callback(
+                            this.checked
+                        );
+
+                    }
+                );
+            };
+
+
+        bind(
+            'dung-killall',
+            value => {
+
+                optForceAllEnemies =
+                    value;
+
+            }
+        );
+
+
+        bind(
+            'dung-autoslash',
+            value => {
+
+                optAutoSlash =
+                    value;
+
+                optAttack =
+                    value;
+
+            }
+        );
+
+
+        bind(
+            'dung-targetline',
+            value => {
+
+                optLines =
+                    value;
+
+            }
+        );
+
+
+        bind(
+            'dung-hitbox',
+            value => {
+
+                optBoxes =
+                    value;
+
+            }
+        );
+
+
+        bind(
+            'dung-balaze',
+            value => {
+
+                optBalaze =
+                    value;
+
+                optRadius =
+                    value;
+
+            }
+        );
+
+
+        bind(
+            'dung-hunt',
+            value => {
+
+                optHunt =
+                    value;
+
+            }
+        );
+
+
+        bind(
+            'dung-dodge',
+            value => {
+
+                optDodge =
+                    value;
+
+            }
+        );
+
+
+        bind(
+            'dung-lowlevel',
+            value => {
+
+                optLowLevel =
+                    value;
+
+            }
+        );
+
+
+        bind(
+            'dung-cd',
+            value => {
+
+                optCD =
+                    value;
+
+            }
+        );
+
+
+        // =================================================
+        // CD HIỂN THỊ
+        // =================================================
+
+        setInterval(
+            function () {
+
+                const cd =
+                    document.getElementById(
+                        'dung-cd-value'
+                    );
+
+                if (!cd) return;
+
+                if (!optCD) {
+
+                    cd.textContent =
+                        'OFF';
+
+                    return;
+                }
+
+                if (cdValue <= 0) {
+
+                    cd.textContent =
+                        'READY';
+
+                } else {
+
+                    cd.textContent =
+                        cdValue.toFixed(1) +
+                        's';
+
+                }
+
+            },
+            100
+        );
+
+    }
+
+
+    // =====================================================
+    // KHỞI ĐỘNG MENU
+    // =====================================================
+
+    function startMenu() {
+
+        if (
+            document.body
+        ) {
+
+            createMenu();
+
+        } else {
+
+            setTimeout(
+                startMenu,
+                500
+            );
+
+        }
+
+    }
+
+
+    startMenu();
+
+})();
